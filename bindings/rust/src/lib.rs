@@ -46,15 +46,18 @@ pub fn pack_number(num: Number) -> [u8; 4] {
     num.to_le_bytes()
 }
 
+#[cfg(not(feature = "std"))]
+const HEX_CHARS: &[u8; 16] = b"0123456789abcdef";
+
 pub fn hex_string(input: &[u8]) -> String {
     cfg_if::cfg_if! {
         if #[cfg(feature = "std")] {
             faster_hex::hex_string(input)
         } else {
-            use core::fmt::Write;
             let mut buf = String::with_capacity(input.len() * 2);
-            for b in input {
-                let _ = write!(buf, "{:02x}", b);
+            for &b in input {
+                buf.push(HEX_CHARS[(b >> 4) as usize] as char);
+                buf.push(HEX_CHARS[(b & 0x0f) as usize] as char);
             }
             buf
         }
@@ -68,7 +71,6 @@ pub fn fmt_hex(input: &[u8], f: &mut core::fmt::Formatter<'_>) -> core::fmt::Res
         if #[cfg(feature = "std")] {
             write!(f, "{}", faster_hex::Hex::new(input))
         } else {
-            const HEX_CHARS: &[u8; 16] = b"0123456789abcdef";
             let mut buf = [0u8; 256];
             for chunk in input.chunks(buf.len() / 2) {
                 for (i, &b) in chunk.iter().enumerate() {
@@ -127,6 +129,7 @@ mod hex_tests {
 
     #[test]
     fn fmt_hex_matches_hex_string_across_lengths_and_flags() {
+        assert_eq!(hex_string(&[0x00, 0x0f, 0x10, 0xab, 0xff]), "000f10abff");
         for len in [0usize, 1, 7, 32, 65, 128, 129, 160, 300] {
             let bytes: Vec<u8> = (0..len).map(|i| (i as u8).wrapping_mul(37)).collect();
             let expected = hex_string(&bytes);
