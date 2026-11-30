@@ -32,9 +32,9 @@ impl ImplDisplay for ast::Array {
     fn impl_display(&self) -> m4::TokenStream {
         if self.item().typ().is_byte() {
             quote!(
-                use molecule::hex_string;
-                let raw_data = hex_string(&self.raw_data());
-                write!(f, "{}(0x{})", Self::NAME, raw_data)
+                write!(f, "{}(0x", Self::NAME)?;
+                molecule::fmt_hex(self.as_slice(), f)?;
+                f.write_str(")")
             )
         } else {
             let display_items = (0..self.item_count()).map(|idx| {
@@ -77,9 +77,9 @@ impl ImplDisplay for ast::FixVec {
     fn impl_display(&self) -> m4::TokenStream {
         if self.item().typ().is_byte() {
             quote!(
-                use molecule::hex_string;
-                let raw_data = hex_string(&self.raw_data());
-                write!(f, "{}(0x{})", Self::NAME, raw_data)
+                write!(f, "{}(0x", Self::NAME)?;
+                molecule::fmt_hex(&self.as_slice()[molecule::NUMBER_SIZE..], f)?;
+                f.write_str(")")
             )
         } else {
             quote!(
