@@ -32,11 +32,10 @@ where
 
             impl<'r> ::core::fmt::LowerHex for #reader<'r> {
                 fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
-                    use molecule::hex_string;
                     if f.alternate() {
-                        write!(f, "0x")?;
+                        f.write_str("0x")?;
                     }
-                    write!(f, "{}", hex_string(self.as_slice()))
+                    molecule::fmt_hex(self.as_slice(), f)
                 }
             }
 

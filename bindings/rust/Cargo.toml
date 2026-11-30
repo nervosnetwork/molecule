@@ -13,7 +13,7 @@ license.workspace = true
 [dependencies]
 cfg-if.workspace = true
 bytes.workspace = true
-faster-hex = { version = "^0.6", optional = true }
+faster-hex = { workspace = true, optional = true }
 
 [features]
 default = ["std"]

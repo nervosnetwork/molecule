@@ -49,8 +49,8 @@ impl serde::de::Visitor<'_> for BytesVisitor {
         if !v_new.len().is_multiple_of(2) {
             return Err(E::invalid_value(serde::de::Unexpected::Str(v), &self));
         }
-        let mut buffer = vec![0; bytes.len() >> 1];
-        faster_hex::hex_decode(bytes, &mut buffer)
+        let mut buffer = Vec::new();
+        faster_hex::hex_decode_append(bytes, &mut buffer)
             .map_err(|e| E::custom(format_args!("{:?}", e)))?;
         Ok(Bytes(buffer))
     }
