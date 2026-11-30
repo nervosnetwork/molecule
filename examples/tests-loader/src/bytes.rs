@@ -49,10 +49,9 @@ impl serde::de::Visitor<'_> for BytesVisitor {
         if !v_new.len().is_multiple_of(2) {
             return Err(E::invalid_value(serde::de::Unexpected::Str(v), &self));
         }
-        let mut buffer = Vec::new();
-        faster_hex::hex_decode_append(bytes, &mut buffer)
-            .map_err(|e| E::custom(format_args!("{:?}", e)))?;
-        Ok(Bytes(buffer))
+        faster_hex::hex_decode_vec(bytes)
+            .map(Bytes)
+            .map_err(|e| E::custom(format_args!("{:?}", e)))
     }
 
     fn visit_string<E>(self, v: String) -> Result<Self::Value, E>
