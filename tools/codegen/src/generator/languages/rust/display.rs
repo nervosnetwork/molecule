@@ -33,7 +33,7 @@ impl ImplDisplay for ast::Array {
         if self.item().typ().is_byte() {
             quote!(
                 write!(f, "{}(0x", Self::NAME)?;
-                molecule::fmt_hex(&self.raw_data(), f)?;
+                molecule::fmt_hex(self.as_slice(), f)?;
                 f.write_str(")")
             )
         } else {
@@ -78,7 +78,7 @@ impl ImplDisplay for ast::FixVec {
         if self.item().typ().is_byte() {
             quote!(
                 write!(f, "{}(0x", Self::NAME)?;
-                molecule::fmt_hex(&self.raw_data(), f)?;
+                molecule::fmt_hex(&self.as_slice()[molecule::NUMBER_SIZE..], f)?;
                 f.write_str(")")
             )
         } else {

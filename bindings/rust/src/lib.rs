@@ -68,8 +68,16 @@ pub fn fmt_hex(input: &[u8], f: &mut core::fmt::Formatter<'_>) -> core::fmt::Res
         if #[cfg(feature = "std")] {
             write!(f, "{}", faster_hex::Hex::new(input))
         } else {
-            for b in input {
-                write!(f, "{:02x}", b)?;
+            const HEX_CHARS: &[u8; 16] = b"0123456789abcdef";
+            let mut buf = [0u8; 256];
+            for chunk in input.chunks(buf.len() / 2) {
+                for (i, &b) in chunk.iter().enumerate() {
+                    buf[i * 2] = HEX_CHARS[(b >> 4) as usize];
+                    buf[i * 2 + 1] = HEX_CHARS[(b & 0x0f) as usize];
+                }
+                let text = core::str::from_utf8(&buf[..chunk.len() * 2])
+                    .expect("ASCII hex digits are valid UTF-8");
+                f.write_str(text)?;
             }
             Ok(())
         }
@@ -78,8 +86,8 @@ pub fn fmt_hex(input: &[u8], f: &mut core::fmt::Formatter<'_>) -> core::fmt::Res
 
 #[cfg(test)]
 mod hex_tests {
-    use alloc::{format, vec::Vec};
-    use core::fmt;
+    use alloc::{format, string::String, vec::Vec};
+    use core::fmt::{self, Write as _};
 
     use super::{fmt_hex, hex_string};
 
@@ -102,9 +110,24 @@ mod hex_tests {
         }
     }
 
+    struct CountingWriter {
+        out: String,
+        writes: usize,
+    }
+
+    impl fmt::Write for CountingWriter {
+        fn write_str(&mut self, s: &str) -> fmt::Result {
+            if !s.is_empty() {
+                self.writes += 1;
+                self.out.push_str(s);
+            }
+            Ok(())
+        }
+    }
+
     #[test]
     fn fmt_hex_matches_hex_string_across_lengths_and_flags() {
-        for len in [0usize, 1, 7, 32, 65, 160] {
+        for len in [0usize, 1, 7, 32, 65, 128, 129, 160, 300] {
             let bytes: Vec<u8> = (0..len).map(|i| (i as u8).wrapping_mul(37)).collect();
             let expected = hex_string(&bytes);
             let formatted = HexFmt(&bytes);
@@ -115,5 +138,21 @@ mod hex_tests {
             assert_eq!(format!("{}", formatted), format!("Hex(0x{})", expected));
             assert_eq!(format!("{:#}", formatted), format!("Hex(0x{})", expected));
         }
+    }
+
+    #[test]
+    fn fmt_hex_chunks_writes_for_long_inputs() {
+        let bytes: Vec<u8> = (0..160).map(|i| (i as u8).wrapping_mul(17)).collect();
+        let mut writer = CountingWriter {
+            out: String::new(),
+            writes: 0,
+        };
+        write!(writer, "{}", HexFmt(&bytes)).unwrap();
+        assert_eq!(writer.out, format!("Hex(0x{})", hex_string(&bytes)));
+        assert!(
+            writer.writes <= 4,
+            "expected chunked writes (<= 4), got {}",
+            writer.writes
+        );
     }
 }
